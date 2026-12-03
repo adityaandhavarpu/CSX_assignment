@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")   // pooled connection (app runtime)
+  directUrl = env("DIRECT_URL")     // direct connection (migrations)
+}
+
+model Lead {
+  id               String   @id @default(uuid())
+  externalId       String?  @map("external_id")
+  source           String   @default("form")
+  rawText          String   @map("raw_text")
+  status           String   @default("NEEDS_REVIEW")
+
+  // Rich pipeline output stored as JSON (works natively on Postgres)
+  extracted        Json
+  enrichment       Json
+  routingReason    String   @default("") @map("routing_reason")
+
+  // Deduplication: hash of (source + normalized raw_text)
+  dedupHash        String   @default("") @map("dedup_hash")
+
+  // Outbound webhook delivery tracking
+  outboundStatus   String?  @map("outbound_status")
+  outboundAttempts Int      @default(0) @map("outbound_attempts")
+
+  // Full audit trace: array of { step, timestamp, detail }
+  trace            Json
+
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([dedupHash])
+  @@map("leads")
+}
+
+model AppSetting {
+  key   String @id
+  value String @default("")
+
+  @@map("app_settings")
+}
