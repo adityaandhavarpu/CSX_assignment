@@ -69,6 +69,18 @@ returned `ENOTFOUND` for the Neon host (`ep-…-pooler.…aws.neon.tech`), while
 when a DB "connection" error has a correct URL, test name resolution (`dns.lookup` against a public
 resolver) before touching code.
 
+**3. Gemini API geo-blocked by the deploy region (Asia-East failed, US-West worked).** The backend
+ran fine locally and passed health checks, but on the first cloud deploy — in an **Asia-East
+(Singapore)** region — _every_ extraction failed with
+`400 FAILED_PRECONDITION — "User location is not supported for the API use."` The pipeline degraded
+safely (lead → safe fallback → review, never dropped), so health looked green and only the LLM step
+was dead. Root cause: Google's AI Studio Gemini endpoint (`generativelanguage.googleapis.com`) is
+geo-restricted by the **server's egress IP**, not the API key — the same key worked from my machine,
+but the Singapore datacenter IP was refused. **Fix:** redeploy the backend in a **US (Oregon /
+us-west)** region; extraction then worked on the first try (verified live). **Lesson:** managed-LLM
+endpoints can be region-locked by caller IP — pick the deploy region against the provider's supported
+list, and keep graceful degradation so a blocked model never takes the whole request down.
+
 ### What I'd harden with two more weeks
 
 - `UNIQUE` dedup constraint + a persistent `Batch` table; webhook delivery retries with backoff + a dead-letter log.
