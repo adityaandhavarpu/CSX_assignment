@@ -5,7 +5,7 @@ structured fields with an LLM, enriches them with **live** DNS/website lookups, 
 through **deterministic** triage with a human-review queue, and delivers qualified leads to a
 configurable **outbound webhook**.
 
-- **Live app:** _<add your deployed frontend URL>_
+- **Live app:** https://csx-assignment-hsp9.vercel.app
 - **Live API:** https://csx-assignment-1.onrender.com
 
 ## Stack
