@@ -6,7 +6,7 @@ through **deterministic** triage with a human-review queue, and delivers qualifi
 configurable **outbound webhook**.
 
 - **Live app:** _<add your deployed frontend URL>_
-- **Live API:** _<add your deployed backend URL>_
+- **Live API:** https://csx-assignment-1.onrender.com
 
 ## Stack
 - **Backend:** Node.js + Express 5
@@ -58,7 +58,7 @@ Frontend uses `VITE_API_URL` (defaults to `http://localhost:4000`).
 
 ## API — `POST /api/ingest`
 ```bash
-curl -X POST https://<your-backend-url>/api/ingest \
+curl -X POST https://csx-assignment-1.onrender.com/api/ingest \
   -H "Content-Type: application/json" \
   -d '{"source":"email","raw_text":"Hey team, I'\''m Rohan from Acme Logistics (rohan@acmelogistics.io). Looking to automate invoice processing ASAP. Budget around $8k, need something live next month."}'
 ```
