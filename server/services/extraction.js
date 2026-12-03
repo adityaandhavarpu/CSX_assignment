@@ -66,7 +66,7 @@ Rules:
 - Output valid JSON only. No markdown, no code fences, no commentary.`;
 }
 
-function stripFences(text) {
+export function stripFences(text) {
   return String(text || "")
     .replace(/^\s*```(?:json)?/i, "")
     .replace(/```\s*$/i, "")
