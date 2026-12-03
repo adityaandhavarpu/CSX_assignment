@@ -1,122 +1,137 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState, useCallback } from "react";
+import { api } from "./api";
+import IntakeForm from "./components/IntakeForm";
+import BulkUpload from "./components/BulkUpload";
+import LeadDetail from "./components/LeadDetail";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+const FILTERS = [
+  { key: "ALL", label: "All" },
+  { key: "AUTO_QUALIFIED", label: "Auto-Qualified" },
+  { key: "NEEDS_REVIEW", label: "Needs Review" },
+  { key: "APPROVED", label: "Approved" },
+  { key: "REJECTED", label: "Rejected" },
+];
+
+export default function App() {
+  const [filter, setFilter] = useState("ALL");
+  const [leads, setLeads] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [webhook, setWebhook] = useState("");
+  const [savedMsg, setSavedMsg] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { leads } = await api.listLeads(filter);
+      setLeads(leads);
+    } catch {
+      setLeads([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [filter]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    api.getSettings().then((s) => setWebhook(s.outbound_webhook_url || "")).catch(() => {});
+  }, []);
+
+  async function saveWebhook() {
+    try {
+      await api.putSettings(webhook);
+      setSavedMsg("Saved ✓");
+      setTimeout(() => setSavedMsg(""), 1500);
+    } catch (e) {
+      setSavedMsg("Error: " + e.message);
+    }
+  }
+
+  async function openLead(id) {
+    const full = await api.getLead(id);
+    setSelected(full);
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app">
+      <header>
+        <h1>Lead Intake & Triage</h1>
+        <div className="settings">
+          <input
+            placeholder="Outbound webhook URL (webhook.site, Slack, Discord…)"
+            value={webhook}
+            onChange={(e) => setWebhook(e.target.value)}
+          />
+          <button className="btn" onClick={saveWebhook}>Save webhook</button>
+          <span className="muted small">{savedMsg}</span>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
+      <div className="intake">
+        <IntakeForm onCreated={load} />
+        <BulkUpload onDone={load} />
+      </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      <div className="toolbar">
+        <div className="filters">
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              className={`tab ${filter === f.key ? "active" : ""}`}
+              onClick={() => setFilter(f.key)}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
+        <div className="toolbar-right">
+          <button className="btn" onClick={load}>Refresh</button>
+          <a className="btn" href={api.exportUrl(filter)}>Export CSV</a>
         </div>
-      </section>
+      </div>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <div className="card">
+        {loading ? (
+          <p className="muted">Loading…</p>
+        ) : leads.length === 0 ? (
+          <p className="muted">No leads yet. Submit one above or upload a CSV.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Status</th><th>Company</th><th>Contact</th><th>Email</th>
+                <th>Intent</th><th>Conf.</th><th>Source</th><th>Webhook</th>
+              </tr>
+            </thead>
+            <tbody>
+              {leads.map((l) => {
+                const e = l.extracted || {};
+                return (
+                  <tr key={l.lead_id} onClick={() => openLead(l.lead_id)}>
+                    <td><span className={`badge ${l.status}`}>{l.status}</span></td>
+                    <td>{e.company_name || "—"}</td>
+                    <td>{e.contact_name || "—"}</td>
+                    <td>{e.email || "—"}</td>
+                    <td>{e.intent}</td>
+                    <td>{e.confidence_score}</td>
+                    <td>{l.source}</td>
+                    <td className="muted small">{l.outbound_status || "—"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {selected && (
+        <LeadDetail
+          lead={selected}
+          onClose={() => setSelected(null)}
+          onChanged={() => { load(); api.getLead(selected.lead_id).then(setSelected).catch(() => {}); }}
+        />
+      )}
+    </div>
+  );
 }
-
-export default App
