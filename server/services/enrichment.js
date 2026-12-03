@@ -153,8 +153,21 @@ export async function enrichLead(extracted = {}) {
   // DNS validity checks the email domain (what "valid email domain" means);
   // falls back to the company domain if there's no email.
   const dnsTarget = emailDomain || companyDomain;
-  // Website check uses the company domain; a free-email domain is never a company site.
-  const websiteTarget = companyDomain || (emailDomain && !is_free_email ? emailDomain : null);
+
+  // Website check uses the company domain — but a free-email provider domain
+  // (e.g. the LLM echoing "gmail.com" from a personal address) is NOT a company
+  // site and must never qualify a lead.
+  const companyDomainIsFree =
+    companyDomain && FREE_EMAIL_DOMAINS.has(companyDomain.toLowerCase());
+  if (companyDomainIsFree) {
+    errors.push(`website: ignored free-provider domain "${companyDomain}"`);
+  }
+  const websiteTarget =
+    companyDomain && !companyDomainIsFree
+      ? companyDomain
+      : emailDomain && !is_free_email
+      ? emailDomain
+      : null;
 
   const [domain_valid, site] = await Promise.all([
     dnsTarget ? hasValidDns(dnsTarget).catch(() => false) : Promise.resolve(false),

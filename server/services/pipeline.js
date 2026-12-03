@@ -3,6 +3,7 @@ import prisma from "../config/prisma.js";
 import { extractLead } from "./extraction.js";
 import { enrichLead } from "./enrichment.js";
 import { triage } from "./triage.js";
+import { dispatchWebhook } from "./outbound.js";
 
 /** Normalize so trivial formatting differences collapse to the same lead. */
 export function normalizeText(raw) {
@@ -86,5 +87,16 @@ export async function runPipeline(input) {
     },
   });
 
-  return { lead, duplicate: false };
+  // 6) Auto-dispatch outbound webhook for auto-qualified leads.
+  let finalLead = lead;
+  if (lead.status === "AUTO_QUALIFIED") {
+    try {
+      const d = await dispatchWebhook(lead);
+      finalLead = d.lead || lead;
+    } catch (e) {
+      console.error("[pipeline] webhook dispatch error", e);
+    }
+  }
+
+  return { lead: finalLead, duplicate: false };
 }

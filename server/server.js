@@ -5,6 +5,7 @@ import prisma from "./config/prisma.js";
 import ingestRoutes from "./routes/ingestRoutes.js";
 import leadRoutes from "./routes/leadRoutes.js";
 import batchRoutes from "./routes/batchRoutes.js";
+import settingsRoutes from "./routes/settingsRoutes.js";
 
 dotenv.config();
 
@@ -25,6 +26,7 @@ app.get("/api/health", async (_req, res) => {
 app.use("/api/ingest", ingestRoutes);
 app.use("/api/leads", leadRoutes);
 app.use("/api/batches", batchRoutes);
+app.use("/api/settings", settingsRoutes);
 
 // 404 + central error handler (Express 5 forwards async errors here)
 app.use((_req, res) => res.status(404).json({ error: "Not found" }));
